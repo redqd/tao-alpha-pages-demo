@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>玄机签</title>
+<style>
+:root{--red:#d9342b;--gold:#b8860b;--ink:#1d2433;--muted:#697386;--line:#e4e8f0;--bg:#f5f3ee;--panel:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 60px}
+.hero{background:linear-gradient(135deg,#1d2433,#3b2f2a);color:#fff;border-radius:18px;padding:30px 34px;position:relative;overflow:hidden}
+.hero:after{content:"签";position:absolute;right:26px;top:-28px;font-size:190px;opacity:.07;color:#fff}
+.tag{display:inline-block;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:3px 12px;font-size:12px;letter-spacing:3px}
+.hero h1{margin:10px 0 4px;font-size:30px;letter-spacing:2px}.hero .sub{opacity:.75;font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;margin-top:18px;box-shadow:0 6px 22px rgba(29,36,51,.05)}
+.card h2{font-size:19px;margin:0 0 16px}.card h3{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600}
+.stockline{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.stockline .name{font-size:30px;font-weight:700}.stockline .code{color:var(--muted);font-family:ui-monospace,monospace}
+.badge{background:#fbf4e4;color:var(--gold);border:1px solid #ead9b0;border-radius:999px;padding:4px 13px;font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}.panel .cap{margin-top:2px;font-size:12px;color:var(--muted)}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}.kv div{background:#faf9f6;border-radius:10px;padding:10px}.kv b{display:block;font-size:19px}.kv span{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 14px;cursor:pointer;font-size:13px}.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.hero .tab{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.35);color:#fff;margin-top:18px}.hero .tab.on{background:#fff;color:var(--ink);border-color:#fff}
+.list{list-style:none;padding:0;margin:0}.list li{padding:11px 0;border-bottom:1px dashed var(--line)}.list li:last-child{border-bottom:0}.list .t{font-weight:600}.list .m{color:var(--muted);font-size:12px}
+.timeline{list-style:none;padding:0;margin:0}.timeline li{border-left:2px solid var(--red);padding:0 0 16px 18px;position:relative}.timeline li:before{content:"";position:absolute;left:-6px;top:8px;width:10px;height:10px;background:var(--red);border-radius:50%}.timeline .d{font-size:12px;color:var(--muted)}
+.histbtn{background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}.timeline li.sel .d{color:var(--red);font-weight:600}
+.note{font-size:12px;color:var(--muted);margin-top:12px}.foot{margin-top:24px;font-size:12px;color:var(--muted);text-align:center;line-height:1.9}
+svg{width:100%;height:auto;display:block}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}.kv{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero"><span class="tag">每 日 一 签</span><h1>玄机签 · 今日落子</h1><div class="sub" id="heroSub">正在读取发布记录…</div><div class="tabs" id="dayTabs"></div></div>
+
+  <section class="card">
+    <h2 id="pickTitle">今日标的</h2>
+    <div class="stockline"><span class="name" id="stockName">—</span><span class="code" id="stockCode"></span><span class="badge" id="stockSign"></span></div>
+    <div class="grid2">
+      <div class="panel"><h3>五维卦象</h3><div id="radarA"></div><div class="cap">形态 · 地势 · 资金 · 技术 · 共鸣</div></div>
+      <div class="panel"><h3>五行气场</h3><div id="radarB"></div><div class="cap">金 · 木 · 水 · 火 · 土</div></div>
+    </div>
+    <div class="kv"><div><b id="kvComp">—</b><span>质地评分</span></div><div><b id="kvFunm">—</b><span>基本面</span></div><div><b id="kvRisk">—</b><span>稳健度</span></div></div>
+  </section>
+
+  <section class="card"><h2>近四十日走势</h2><div id="candle"></div></section>
+
+  <section class="card">
+    <h2>消息面</h2>
+    <div class="tabs" id="tabs"></div>
+    <div id="newsBox"></div>
+    <div class="note" id="profileBox"></div>
+  </section>
+
+  <section class="card"><h2>发布记录</h2><ul class="timeline" id="history"></ul><div class="note">点选日期可回看当日发布内容。</div></section>
+
+  <div class="foot">本页仅为个人研究记录，不构成任何投资建议。<br>数据来自公开行情与公开资讯，站点不披露任何选股逻辑。</div>
+</div>
+<script>
+const $=(s)=>document.querySelector(s);
+const esc=(s)=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let days=[],cur=0;
+function radar(values,labels,color){
+  const n=5,cx=112,cy=104,R=68;
+  const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [cx+Math.cos(a)*r,cy+Math.sin(a)*r]};
+  let s='<svg viewBox="0 0 224 212">';
+  for(let ring=1;ring<=4;ring++){
+    const r=R*ring/4, p=Array.from({length:n},(_,i)=>pt(i,r).map(x=>x.toFixed(1)).join(',')).join(' ');
+    s+='<polygon points="'+p+'" fill="none" stroke="#dfe4ec" stroke-width="1"/>';
+  }
+  for(let i=0;i<n;i++){
+    const [x,y]=pt(i,R); s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#e4e8f0"/>';
+    const [lx,ly]=pt(i,R+19); s+='<text x="'+lx.toFixed(1)+'" y="'+(ly+4).toFixed(1)+'" text-anchor="middle" font-size="12" fill="#697386">'+esc(labels[i])+'</text>';
+  }
+  const pts=values.map((v,i)=>pt(i,R*Math.max(0,Math.min(100,v))/100).map(x=>x.toFixed(1)).join(',')).join(' ');
+  s+='<polygon points="'+pts+'" fill="'+color+'" fill-opacity=".18" stroke="'+color+'" stroke-width="2"/>';
+  values.forEach((v,i)=>{const [x,y]=pt(i,R*v/100);s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.2" fill="'+color+'"/>'});
+  return s+'</svg>';
+}
+function candle(bars){
+  if(!bars.length)return '';
+  const W=920,H=310,L=42,R=12,T=14,volH=52,base=H-24,priceH=base-T-volH-10;
+  const lo=Math.min.apply(null,bars.map(b=>b.l)),hi=Math.max.apply(null,bars.map(b=>b.h));
+  const y=v=>T+priceH-(v-lo)/(hi-lo||1)*priceH;
+  const step=(W-L-R)/bars.length,bw=Math.max(3,step*.58);
+  const vmax=Math.max.apply(null,bars.map(b=>b.v))||1;
+  let s='<svg viewBox="0 0 '+W+' '+H+'">';
+  s+='<line x1="'+L+'" y1="'+(T+priceH)+'" x2="'+(W-R)+'" y2="'+(T+priceH)+'" stroke="#dfe4ec"/>';
+  s+='<text x="4" y="'+(T+8)+'" font-size="11" fill="#697386">'+hi.toFixed(2)+'</text><text x="4" y="'+(T+priceH)+'" font-size="11" fill="#697386">'+lo.toFixed(2)+'</text>';
+  bars.forEach((b,i)=>{
+    const x=L+i*step+step/2, up=b.c>=b.o, col=up?'#d9342b':'#0f9d58';
+    s+='<line x1="'+x.toFixed(1)+'" y1="'+y(b.h).toFixed(1)+'" x2="'+x.toFixed(1)+'" y2="'+y(b.l).toFixed(1)+'" stroke="'+col+'" stroke-width="1"/>';
+    const a=y(Math.max(b.o,b.c)),z=y(Math.min(b.o,b.c));
+    s+='<rect x="'+(x-bw/2).toFixed(1)+'" y="'+a.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1,z-a).toFixed(1)+'" fill="'+col+'"/>';
+    const vh=b.v/vmax*volH;
+    s+='<rect x="'+(x-bw/2).toFixed(1)+'" y="'+(base-vh).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+vh.toFixed(1)+'" fill="'+col+'" opacity=".25"/>';
+  });
+  [5,10].forEach(w=>{
+    let p=[];
+    for(let i=w-1;i<bars.length;i++){let sum=0;for(let k=0;k<w;k++)sum+=bars[i-k].c;p.push((L+i*step+step/2).toFixed(1)+','+y(sum/w).toFixed(1))}
+    s+='<polyline points="'+p.join(' ')+'" fill="none" stroke="'+(w===5?'#b8860b':'#3b6ea8')+'" stroke-width="1.6"/>';
+  });
+  s+='<text x="'+L+'" y="'+(H-6)+'" font-size="11" fill="#697386">'+esc(bars[0].d)+'</text>';
+  s+='<text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end" font-size="11" fill="#697386">'+esc(bars[bars.length-1].d)+'</text>';
+  return s+'</svg>';
+}
+function item(x){return '<li><div class="t">'+esc(x.t||x.title||'')+'</div>'+(x.tm?'<div class="m">'+esc(x.tm)+'</div>':'')+(x.org?'<div class="m">'+esc(x.org)+(x.rating?' · '+esc(x.rating):'')+'</div>':'')+'</li>'}
+function news(tab){
+  const x=days[cur];
+  if(!x.hasPick){$('#newsBox').innerHTML='<div class="note">当日无推荐标的</div>';return}
+  const map={news:x.news||[],reports:x.reports||[],notice:x.notice||[]};
+  const arr=map[tab]||[];
+  $('#newsBox').innerHTML=arr.length?'<ul class="list">'+arr.map(item).join('')+'</ul>':'<div class="note">暂无公开记录</div>';
+  document.querySelectorAll('#tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.k===tab));
+}
+function render(i){
+  cur=i;
+  const x=days[cur];
+  if(x.hasPick===false){
+    $('#stockName').textContent='当日无推荐';
+    $('#stockCode').textContent='';$('#stockSign').textContent='';
+    $('#radarA').innerHTML='<div class="note">当日未选出符合条件的标的</div>';
+    $('#radarB').innerHTML='<div class="note">当日未选出符合条件的标的</div>';
+    $('#kvComp').textContent='—';$('#kvFunm').textContent='—';$('#kvRisk').textContent='—';
+    $('#candle').innerHTML='<div class="note">当日无走势可展示</div>';
+    $('#tabs').innerHTML='';$('#newsBox').innerHTML='<div class="note">当日无推荐标的</div>';$('#profileBox').innerHTML='';
+  }else{
+    $('#stockName').textContent=x.name;
+    $('#stockCode').textContent=x.code;
+    $('#stockSign').textContent='运势 '+x.sign;
+    $('#radarA').innerHTML=radar(x.dims||[],['形态','地势','资金','技术','共鸣'],'#d9342b');
+    $('#radarB').innerHTML=radar(x.wuxing||[],['金','木','水','火','土'],'#b8860b');
+    $('#kvComp').textContent=x.comp==null?'—':x.comp;
+    $('#kvFunm').textContent=x.funm==null?'—':x.funm;
+    $('#kvRisk').textContent=x.risk==null?'—':x.risk;
+    $('#candle').innerHTML=candle(x.candles||[]);
+    $('#tabs').innerHTML=[['news','新闻'],['reports','研报'],['notice','公告']].map(([k,n])=>'<button class="tab" data-k="'+k+'">'+n+'</button>').join('');
+    document.querySelectorAll('#tabs .tab').forEach(b=>b.onclick=()=>news(b.dataset.k));
+    news('news');
+    const p=x.profile||{},c=x.consensus||{};
+    $('#profileBox').innerHTML='<b>公司概况</b> · '+esc(p.ind||'—')+' ｜ 上市 '+esc(p.list||'—')+' ｜ 董事长 '+esc(p.chair||'—')+'<br>'+esc(p.biz||'')+(c.tp?'<br>一致预期目标价参考：'+esc(c.tp):'');
+  }
+  $('#dayTabs').innerHTML=days.map((d,j)=>'<button class="tab'+(j===cur?' on':'')+'" data-i="'+j+'">'+esc(d.date)+'</button>').join('');
+  document.querySelectorAll('#dayTabs .tab').forEach(b=>b.onclick=()=>render(Number(b.dataset.i)));
+  $('#history').innerHTML=days.map((h,j)=>'<li'+(j===cur?' class="sel"':'')+'><button class="histbtn" data-i="'+j+'"><div class="d">'+esc(h.date)+'</div>'+(h.hasPick===false?'<b>当日无推荐</b>':'<b>'+esc(h.name)+'</b> <span class="code">'+esc(h.code)+'</span>')+'</button></li>').join('');
+  document.querySelectorAll('#history .histbtn').forEach(b=>b.onclick=()=>render(Number(b.dataset.i)));
+}
+async function load(){
+  try{
+    const res=await fetch('data/records.jsonl?t='+Date.now());
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const text=await res.text();
+    days=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>JSON.parse(l));
+    days.sort((a,b)=>b.date.localeCompare(a.date));
+    if(!days.length)throw new Error('empty records');
+    $('#heroSub').textContent='自 '+days[days.length-1].date+' 起 · 共 '+days.length+' 次发布';
+    render(0);
+  }catch(e){
+    $('#heroSub').textContent='读取发布记录失败：'+e.message;
+  }
+}
+load();
+</script>
+</body></html>
