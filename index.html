@@ -42,7 +42,7 @@ svg{width:100%;height:auto;display:block}
     <div class="kv"><div><b id="kvComp">—</b><span>质地评分</span></div><div><b id="kvFunm">—</b><span>基本面</span></div><div><b id="kvRisk">—</b><span>稳健度</span></div></div>
   </section>
 
-  <section class="card"><h2>近四十日走势</h2><div id="candle"></div></section>
+  <section class="card"><h2>近四十日走势 · 含次日</h2><div id="candle"></div></section>
 
   <section class="card">
     <h2>消息面</h2>
@@ -76,7 +76,7 @@ function radar(values,labels,color){
   values.forEach((v,i)=>{const [x,y]=pt(i,R*v/100);s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.2" fill="'+color+'"/>'});
   return s+'</svg>';
 }
-function candle(bars){
+function candle(bars,buyRef){
   if(!bars.length)return '';
   const W=920,H=310,L=42,R=12,T=14,volH=52,base=H-24,priceH=base-T-volH-10;
   const lo=Math.min.apply(null,bars.map(b=>b.l)),hi=Math.max.apply(null,bars.map(b=>b.h));
@@ -99,11 +99,23 @@ function candle(bars){
     for(let i=w-1;i<bars.length;i++){let sum=0;for(let k=0;k<w;k++)sum+=bars[i-k].c;p.push((L+i*step+step/2).toFixed(1)+','+y(sum/w).toFixed(1))}
     s+='<polyline points="'+p.join(' ')+'" fill="none" stroke="'+(w===5?'#b8860b':'#3b6ea8')+'" stroke-width="1.6"/>';
   });
+  if(buyRef!=null&&bars.length>1){
+    const yy=y(buyRef);
+    s+='<line x1="'+L+'" y1="'+yy.toFixed(1)+'" x2="'+(W-R)+'" y2="'+yy.toFixed(1)+'" stroke="#b8860b" stroke-width="1.2" stroke-dasharray="6 4"/>';
+    s+='<rect x="'+(W-R-92)+'" y="'+(yy-15)+'" width="86" height="15" fill="#fffdf7" opacity=".9"/>';
+    s+='<text x="'+(W-R-6)+'" y="'+(yy-4)+'" text-anchor="end" font-size="11" fill="#b8860b">买入参考 '+buyRef.toFixed(2)+'</text>';
+  }
   s+='<text x="'+L+'" y="'+(H-6)+'" font-size="11" fill="#697386">'+esc(bars[0].d)+'</text>';
   s+='<text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end" font-size="11" fill="#697386">'+esc(bars[bars.length-1].d)+'</text>';
   return s+'</svg>';
 }
 function item(x){return '<li><div class="t">'+esc(x.t||x.title||'')+'</div>'+(x.tm?'<div class="m">'+esc(x.tm)+'</div>':'')+(x.org?'<div class="m">'+esc(x.org)+(x.rating?' · '+esc(x.rating):'')+'</div>':'')+'</li>'}
+function pctBadge(h){
+  if(h.hasPick===false)return '';
+  if(h.nextPct==null)return '<div class="m">次日待验证</div>';
+  const v=h.nextPct, col=v>=0?'#d9342b':'#0f9d58', sign=v>=0?'+':'';
+  return '<div class="m">次日 '+esc(h.nextDate)+' <b style="color:'+col+'">'+sign+v.toFixed(2)+'%</b></div>';
+}
 function news(tab){
   const x=days[cur];
   if(!x.hasPick){$('#newsBox').innerHTML='<div class="note">当日无推荐标的</div>';return}
@@ -132,7 +144,7 @@ function render(i){
     $('#kvComp').textContent=x.comp==null?'—':x.comp;
     $('#kvFunm').textContent=x.funm==null?'—':x.funm;
     $('#kvRisk').textContent=x.risk==null?'—':x.risk;
-    $('#candle').innerHTML=candle(x.candles||[]);
+    $('#candle').innerHTML=candle(x.candles||[],x.buyRef);
     $('#tabs').innerHTML=[['news','新闻'],['reports','研报'],['notice','公告']].map(([k,n])=>'<button class="tab" data-k="'+k+'">'+n+'</button>').join('');
     document.querySelectorAll('#tabs .tab').forEach(b=>b.onclick=()=>news(b.dataset.k));
     news('news');
@@ -141,7 +153,7 @@ function render(i){
   }
   $('#dayTabs').innerHTML=days.map((d,j)=>'<button class="tab'+(j===cur?' on':'')+'" data-i="'+j+'">'+esc(d.date)+'</button>').join('');
   document.querySelectorAll('#dayTabs .tab').forEach(b=>b.onclick=()=>render(Number(b.dataset.i)));
-  $('#history').innerHTML=days.map((h,j)=>'<li'+(j===cur?' class="sel"':'')+'><button class="histbtn" data-i="'+j+'"><div class="d">'+esc(h.date)+'</div>'+(h.hasPick===false?'<b>当日无推荐</b>':'<b>'+esc(h.name)+'</b> <span class="code">'+esc(h.code)+'</span>')+'</button></li>').join('');
+  $('#history').innerHTML=days.map((h,j)=>'<li'+(j===cur?' class="sel"':'')+'><button class="histbtn" data-i="'+j+'"><div class="d">'+esc(h.date)+'</div>'+(h.hasPick===false?'<b>当日无推荐</b>':'<b>'+esc(h.name)+'</b> <span class="code">'+esc(h.code)+'</span>')+pctBadge(h)+'</button></li>').join('');
   document.querySelectorAll('#history .histbtn').forEach(b=>b.onclick=()=>render(Number(b.dataset.i)));
 }
 async function load(){
